@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Door scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel">
+      <h1>Door scanner</h1>
+      <div id="login">
+        <label for="pw">Staff password</label>
+        <input type="password" id="pw" autocomplete="current-password">
+        <button class="btn dark" id="go">Start scanning</button>
+        <p class="err" id="loginErr" style="color:var(--bad)"></p>
+      </div>
+
+      <div id="app" hidden>
+        <button class="btn dark" id="cam">Use camera</button>
+        <video id="video" playsinline muted hidden></video>
+        <p id="camNote" style="color:var(--muted)"></p>
+        <label for="code">Or type the ticket code</label>
+        <div class="row">
+          <input type="text" id="code" style="flex:1 1 12rem;margin:0.4rem 0" autocomplete="off">
+          <button class="btn dark" id="check" style="margin:0.4rem 0">Check ticket</button>
+        </div>
+        <div id="result" role="status" aria-live="assertive"></div>
+        <h2 style="font-family:var(--display)">Check-ins</h2>
+        <table><thead><tr><th>Ticket</th><th>In</th><th>Sold</th><th>Capacity</th></tr></thead><tbody id="stats"></tbody></table>
+      </div>
+    </section>
+  </main>
+  <script>
+    const $ = (x) => document.getElementById(x);
+    let password = sessionStorage.getItem('scanPw') || '';
+    let lastCode = '', lastAt = 0;
+
+    async function post(url, body) {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, ...body }) });
+      return { ok: res.ok, status: res.status, data: await res.json() };
+    }
+    async function loadStats() {
+      const r = await post('/api/admin/stats', {});
+      if (!r.ok) return false;
+      $('stats').innerHTML = '';
+      for (const row of r.data.rows) {
+        const tr = document.createElement('tr');
+        for (const v of [row.tier, row.checkedIn, row.sold, row.capacity]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+        $('stats').append(tr);
+      }
+      return true;
+    }
+    async function enter() {
+      if (await loadStats()) { $('login').hidden = true; $('app').hidden = false; sessionStorage.setItem('scanPw', password); }
+      else { $('loginErr').textContent = 'Wrong password.'; sessionStorage.removeItem('scanPw'); }
+    }
+    $('go').onclick = () => { password = $('pw').value; enter(); };
+    if (password) enter();
+
+    async function submit(code) {
+      const r = await post('/api/admin/scan', { code });
+      const d = r.data;
+      const box = $('result');
+      box.className = 'result ' + (r.ok ? d.result : 'invalid');
+      box.innerHTML = '';
+      const t = document.createElement('div');
+      t.textContent = r.ok ? ({ ok: 'Valid', used: 'Already used', invalid: 'Invalid' })[d.result] : (d.error || 'Error');
+      box.append(t);
+      if (r.ok) {
+        const s = document.createElement('small');
+        s.textContent = [d.tier, d.holder, d.message].filter(Boolean).join(' · ');
+        box.append(s);
+      }
+      loadStats();
+    }
+    $('check').onclick = () => { if ($('code').value.trim()) submit($('code').value.trim()); $('code').value = ''; };
+    $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('check').click(); });
+
+    $('cam').onclick = async () => {
+      if (!('BarcodeDetector' in window)) { $('camNote').textContent = 'This browser cannot scan QR codes. Use Chrome on Android or type the code instead.'; return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const v = $('video'); v.srcObject = stream; v.hidden = false; await v.play();
+        const det = new BarcodeDetector({ formats: ['qr_code'] });
+        const tick = async () => {
+          try {
+            const codes = await det.detect(v);
+            if (codes.length) {
+              const val = codes[0].rawValue;
+              if (val !== lastCode || Date.now() - lastAt > 4000) { lastCode = val; lastAt = Date.now(); await submit(val); }
+            }
+          } catch {}
+          requestAnimationFrame(tick);
+        };
+        tick();
+      } catch { $('camNote').textContent = 'Camera access was blocked. Allow it in your browser settings, or type the code.'; }
+    };
+  </script>
+</body>
+</html>

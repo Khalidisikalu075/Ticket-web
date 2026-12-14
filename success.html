@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your tickets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel" aria-live="polite">
+      <h1 id="title">Confirming your payment</h1>
+      <p id="msg">This usually takes a few seconds.</p>
+      <ul id="list"></ul>
+      <p id="dl" hidden><a class="btn dark" id="pdf" style="display:inline-flex;align-items:center;text-decoration:none" href="#">Download e-tickets (PDF)</a></p>
+      <p><a href="/">Back to the event page</a></p>
+    </section>
+  </main>
+  <script>
+    const id = new URLSearchParams(location.search).get('order');
+    const $ = (x) => document.getElementById(x);
+    let tries = 0;
+    async function check() {
+      if (!id) { $('title').textContent = 'Order not found'; $('msg').textContent = 'Open the link from your confirmation email.'; return; }
+      const res = await fetch('/api/order/' + encodeURIComponent(id));
+      if (res.status === 404) { $('title').textContent = 'Order not found'; $('msg').textContent = 'Check the link and try again.'; return; }
+      const o = await res.json();
+      if (o.status === 'paid' && o.tickets.length) {
+        $('title').textContent = 'You are in';
+        $('msg').textContent = o.email ? `We emailed your tickets to ${o.email}. You can also download them here. Show the QR code on each ticket at the entrance.` : 'Download your tickets below. Show the QR code on each ticket at the entrance.';
+        $('list').innerHTML = '';
+        for (const t of o.tickets) { const li = document.createElement('li'); li.textContent = `${t.tier}, ticket ${t.id}`; $('list').append(li); }
+        $('pdf').href = `/api/order/${encodeURIComponent(id)}/pdf`;
+        $('dl').hidden = false;
+        return;
+      }
+      if (o.status === 'expired') { $('title').textContent = 'This order expired'; $('msg').textContent = 'No payment was taken. Go back to the event page to start again.'; return; }
+      if (++tries < 40) setTimeout(check, 2000);
+      else { $('title').textContent = 'Still waiting on your payment'; $('msg').textContent = 'If you were charged, refresh this page in a minute. Your tickets will also arrive by email.'; }
+    }
+    check();
+  </script>
+</body>
+</html>

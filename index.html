@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tickets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="notice" id="notice" hidden><div class="wrap">Payment was cancelled. Your tickets were not charged.</div></div>
+
+  <header class="hero">
+    <div class="wrap">
+      <h1 id="name">Loading</h1>
+      <p class="tagline" id="tagline"></p>
+      <ul class="facts">
+        <li id="when"></li>
+        <li id="where"></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="wrap tickets">
+    <p class="about" id="about"></p>
+    <h2>Choose your tickets</h2>
+    <ul class="stub-list" id="tiers"></ul>
+  </main>
+
+  <form class="bar" id="bar">
+    <div class="wrap">
+      <div class="sum"><span id="count">No tickets selected</span><strong id="total"></strong></div>
+      <label class="sr" for="email" style="position:absolute;left:-9999px">Email for your e-tickets</label>
+      <input type="email" id="email" placeholder="Email for your e-tickets" autocomplete="email" required>
+      <button class="btn" id="pay" type="submit" disabled>Pay securely</button>
+      <p class="err" id="err" role="alert"></p>
+    </div>
+  </form>
+
+  <script src="/app.js"></script>
+</body>
+</html>

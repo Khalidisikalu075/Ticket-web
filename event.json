@@ -1,0 +1,15 @@
+{
+  "name": "Sample Live Night",
+  "tagline": "One evening. Great music. Unforgettable.",
+  "date": "2027-03-20T19:00:00",
+  "venue": "The Grand Hall",
+  "address": "123 Main Street, Your City",
+  "description": "Edit this text in event.json to describe your event. Doors open one hour before the start time.",
+  "currency": "usd",
+  "maxPerOrder": 8,
+  "tiers": [
+    { "id": "general", "name": "General Admission", "description": "Standing room, full access to the main floor", "price": 25.0, "capacity": 200 },
+    { "id": "vip", "name": "VIP", "description": "Reserved seating, fast entry, one free drink", "price": 60.0, "capacity": 50 },
+    { "id": "backstage", "name": "Backstage Pass", "description": "VIP plus meet and greet after the show", "price": 120.0, "capacity": 10 }
+  ]
+}
